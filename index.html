@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bee Empire - Garden & Hive Adventure</title>
+<style>
+  body {
+    margin: 0;
+    font-family: sans-serif;
+    background: radial-gradient(circle, #34495e, #1a252f);
+    color: #fff;
+    text-align: center;
+    user-select: none;
+  }
+  header {
+    background: rgba(0,0,0,0.4);
+    padding: 10px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #f1c40f;
+  }
+  .game-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 10px;
+  }
+  .garden-zone {
+    width: 100%;
+    background: #27ae60;
+    border: 4px solid #2ecc71;
+    border-radius: 15px;
+    padding: 15px;
+    box-sizing: border-box;
+    position: relative;
+  }
+  .garden-decor {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .bee-belly {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    background: #34495e;
+    padding: 10px;
+    border-radius: 20px;
+    border: 3px solid #f1c40f;
+    margin: 10px 0;
+  }
+  .belly-slot {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    transition: background 0.3s;
+  }
+  .active-slot {
+    border: 3px solid #f1c40f;
+    transform: scale(1.1);
+  }
+  .hive-zone {
+    background: #795548;
+    border: 5px solid #8d6e63;
+    border-radius: 15px;
+    padding: 20px;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 200px;
+  }
+  .grid-comb {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 10px;
+  }
+  .pentagon {
+    position: relative;
+    width: 60px;
+    height: 55px;
+    background: #d35400;
+    clip-path: polygon(50% 0%, 100% 38%, 81% 100%, 19% 100%, 0% 38%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s, background 0.3s;
+  }
+  .pentagon:hover { transform: scale(1.05); }
+  .pentagon .larva { font-size: 16px; }
+  .target-color-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid #fff;
+    margin-top: 2px;
+  }
+  .webbed {
+    background: #bdc3c7 !important;
+  }
+  .webbed::after {
+    content: "🕸️";
+    position: absolute;
+    font-size: 24px;
+    top: 5px;
+  }
+  .panel {
+    background: rgba(0,0,0,0.6);
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    margin-top: 10px;
+    box-sizing: border-box;
+  }
+  button {
+    background: #f1c40f;
+    color: #000;
+    border: none;
+    padding: 10px 15px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 5px;
+  }
+  .btn-ad { background: #e74c3c; color: #fff; }
+  .btn-needle { background: #9b59b6; color: #fff; }
+  .ad-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.9);
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  BEE EMPIRE: Seviye <span id="lbl-level">1</span>
+</header>
+
+<div class="game-container">
+  <!-- BAHÇE ALANI -->
+  <div class="garden-zone" id="garden-zone">
+    <div style="font-weight: bold; font-size: 14px;">🏡 BAHÇE VE ELMA AĞACI</div>
+    <div class="garden-decor">
+      <div id="apple-tree" style="font-size: 40px;">🌳</div>
+      <div id="spider-status" style="font-size: 35px;">🕷️</div>
+      <div id="flower" style="font-size: 35px; cursor:pointer;" onclick="harvestFlower()">🌱</div>
+    </div>
+    <div style="margin-top: 5px; font-size: 13px;">
+      Çiçek Durumu: <span id="lbl-flower-status">Büyüyor...</span>
+    </div>
+    <button class="btn-ad" onclick="triggerAd('flower')">📺 Çiçeği Reklamla Açtır</button>
+  </div>
+
+  <!-- ARININ KARNI (RENK SIRALAMASI) -->
+  <div style="font-weight: bold; font-size: 13px; color: #f1c40f; margin-top: 10px;">🐝 Arının Karnındaki Sıvılar (Sağdaki Aktif)</div>
+  <div class="bee-belly">
+    <div class="belly-slot" id="belly-0"></div>
+    <div class="belly-slot" id="belly-1"></div>
+    <div class="belly-slot" id="belly-2"></div>
+  </div>
+
+  <!-- KOVAN ALANI -->
+  <div class="hive-zone" id="hive-zone">
+    <div style="font-weight: bold; font-size: 14px;" id="hive-title">🕸️ ESKİ KIRIK KOVAN</div>
+    <div class="grid-comb" id="honeycomb-grid"></div>
+  </div>
+
+  <!-- PUAN VE AKSİYON PANELİ -->
+  <div class="panel">
+    <div style="font-size: 18px; margin-bottom: 5px;">💰 Puan: <span id="lbl-coins" style="color:#f1c40f;">0</span> | 🪡 İğne: <span id="lbl-needles">1</span></div>
+    <button class="btn-ad" onclick="triggerAd('comb')">📺 Yer Kalmadı: +1 Petek Kazan</button>
+    <button class="btn-needle" onclick="buyNeedle()">🪡 İğne Al (30 Puan)</button>
+  </div>
+
+  <!-- MARKET -->
+  <div class="panel">
+    <div style="font-weight: bold; margin-bottom: 5px; color:#2ecc71;">🏪 RESTORASYON MARKETİ</div>
+    <button onclick="upgradeGarden()">🏡 Bahçeyi Onar (50 Puan)</button>
+    <button onclick="upgradeHive()">🔨 Kovanı Onar (70 Puan)</button>
+  </div>
+</div>
+
+<!-- SİMÜLE REKLAM EKRANI -->
+<div class="ad-overlay" id="ad-screen">
+  <h2 style="color: #e74c3c;">📺 REKLAM İZLENİYOR...</h2>
+  <h1 id="ad-timer" style="color:#f1c40f;">3</h1>
+</div>
+
+<script>
+let coins = 0;
+let level = 1;
+let needles = 1;
+let bellyColors = [];
+let combs = [];
+let totalCombsCount = 5;
+let flowerState = 0;
+let flowerTimer;
+let gardenLevel = 0;
+let hiveLevel = 0;
+
+const colorPalette = [
+  { name: "Kırmızı", hex: "#e74c3c" },
+  { name: "Mavi", hex: "#3498db" },
+  { name: "Yeşil", hex: "#2ecc71" },
+  { name: "Mor", hex: "#9b59b6" }
+];
+
+function initGame() {
+  generateBellyColors();
+  generateCombs();
+  startFlowerGrowth();
+  startSpiderAttack();
+  updateUI();
+}
+
+function generateBellyColors() {
+  while(bellyColors.length < 3) {
+    let rand = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+    bellyColors.push(rand);
+  }
+}
+
+function generateCombs() {
+  combs = [];
+  for(let i=0; i < totalCombsCount; i++) {
+    combs.push({
+      id: i,
+      targetColor: colorPalette[Math.floor(Math.random() * colorPalette.length)],
+      isWebbed: false,
+      isFilled: false
+    });
+  }
+  renderCombs();
+}
+
+function renderCombs() {
+  const grid = document.getElementById("honeycomb-grid");
+  grid.innerHTML = "";
+  
+  combs.forEach(comb => {
+    let div = document.createElement("div");
+    div.className = "pentagon";
+    if (comb.isWebbed) div.classList.add("webbed");
+    
+    if (comb.isFilled) {
+      div.style.background = comb.targetColor.hex;
+      div.innerHTML = `<span class="larva">🐝</span>`;
+    } else {
+      div.innerHTML = `
+        <span class="larva">🐛</span>
+        <div class="target-color-indicator" style="background: ${comb.targetColor.hex}"></div>
+      `;
+    }
+    
+    div.onclick = () => handleCombClick(comb);
+    grid.appendChild(div);
+  });
+}
+
+function handleCombClick(comb) {
+  if (comb.isFilled) return;
+  
+  if (comb.isWebbed) {
+    if (needles > 0) {
+      needles--;
+      comb.isWebbed = false;
+      renderCombs();
+      updateUI();
+    } else {
+      alert("Bu petek ağla kaplı! Marketten Sihirli İğne almalısın.");
+    }
+    return;
+  }
+  
+  // En sağdaki (aktif) renk tüpü
+  let activeColor = bellyColors[2];
+  
+  if (activeColor.hex === comb.targetColor.hex) {
+    comb.isFilled = true;
+    coins += 10;
+    
+    // Rengi harca ve kuyruğun başına yeni renk ekle
+    bellyColors.pop();
+    let rand = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+    bellyColors.unshift(rand);
+    
+    let allDone = combs.every(c => c.isFilled);
+    if (allDone) {
+      level++;
+      alert(`Harika! Seviye ${level}'e geçtiniz!`);
+      totalCombsCount++;
+      generateCombs();
+    }
+    
+    renderCombs();
+    updateUI();
+  } else {
+    alert(`Arının şu an bırakması gereken renk: ${activeColor.name}`);
+  }
+}
+
+function drawBelly() {
+  for(let i=0; i<3; i++) {
+    let slot = document.getElementById(`belly-${i}`);
+    if(bellyColors[i]) {
+      slot.style.background = bellyColors[i].hex;
+    }
+    if(i === 2) {
+      slot.classList.add("active-slot");
+    } else {
+      slot.classList.remove("active-slot");
+    }
+  }
+}
+
+function startFlowerGrowth() {
+  flowerState = 0;
+  document.getElementById("flower").innerText = "🌱";
+  document.getElementById("lbl-flower-status").innerText = "Büyüyor...";
+  
+  flowerTimer = setTimeout(() => {
+    flowerState = 2;
+    document.getElementById("flower").innerText = "🌸";
+    document.getElementById("lbl-flower-status").innerText = "AÇTI! Dokun!";
+  }, 10000);
+}
+
+function harvestFlower() {
+  if (flowerState === 2) {
+    coins += 25;
+    document.getElementById("spider-status").innerText = "💀";
+    alert("Polen gücüyle örümceği kaçırdın ve bonus puan aldın!");
+    
+    setTimeout(() => {
+      document.getElementById("spider-status").innerText = "🕷️";
+    }, 3000);
+    
+    startFlowerGrowth();
+    updateUI();
+  }
+}
+
+function startSpiderAttack() {
+  setInterval(() => {
+    if(combs.length > 0) {
+      let r = Math.floor(Math.random() * combs.length);
+      if(!combs[r].isFilled && !combs[r].isWebbed) {
+        combs[r].isWebbed = true;
+        renderCombs();
+      }
+    }
+  }, 15000);
+}
+
+function triggerAd(type) {
+  const adScreen = document.getElementById("ad-screen");
+  const adTimer = document.getElementById("ad-timer");
+  adScreen.style.display = "flex";
+  
+  let count = 3;
+  adTimer.innerText = count;
+  
+  let interval = setInterval(() => {
+    count--;
+    adTimer.innerText = count;
+    if(count <= 0) {
+      clearInterval(interval);
+      adScreen.style.display = "none";
+      
+      if (type === 'comb') {
+        combs.push({
+          id: combs.length,
+          targetColor: colorPalette[Math.floor(Math.random() * colorPalette.length)],
+          isWebbed: false,
+          isFilled: false
+        });
+        renderCombs();
